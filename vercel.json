@@ -1,5 +1,5 @@
 {
   "rewrites": [
-    { "source": "/", "destination": "/omfardo-draw.html" }
+    { "source": "/", "destination": "/index.html" }
   ]
 }
