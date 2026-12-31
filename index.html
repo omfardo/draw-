@@ -1061,7 +1061,7 @@ function updHbtns(){
 
 
 // OMFARDO PAPER ENGINE — visual overlay; paint layers stay untouched.
-var PAPER={type:'smooth',strength:35,seed:1};
+var PAPER={type:'smooth',strength:35,seed:1,randomize:false};
 function paperRand(){PAPER.seed=(PAPER.seed*1664525+1013904223)>>>0;return PAPER.seed/4294967296;}
 function renderPaperTexture(){
  var c=g('paper-ov');if(!c)return;c.width=W;c.height=H;
@@ -1069,14 +1069,14 @@ function renderPaperTexture(){
  if(kind==='smooth'||amount<=0){c.style.opacity='0';return;}
  c.style.opacity=String(.08+amount*.42);
  var count=Math.round(W*H*(kind==='cold'?.00048:kind==='grain'?.0007:.00028));
- PAPER.seed=(kind==='cold'?171:kind==='kraft'?293:kind==='grain'?419:97)+W*3+H;
+ if(!PAPER.randomize)PAPER.seed=(kind==='cold'?171:kind==='kraft'?293:kind==='grain'?419:97)+W*3+H;PAPER.randomize=false;
  for(var i=0;i<count;i++){var px=paperRand()*W,py=paperRand()*H,alpha=paperRand()*(kind==='kraft'?.11:.075);x.fillStyle=kind==='kraft'?'rgba(66,43,23,'+alpha+')':'rgba(80,66,49,'+alpha+')';var r=kind==='cold'?.4+paperRand()*1.8:kind==='grain'?.3+paperRand()*1.1:.4+paperRand()*.8;x.beginPath();x.arc(px,py,r,0,Math.PI*2);x.fill();}
  if(kind==='cold'||kind==='grain'){var fibers=Math.round(W*H*(kind==='cold'?.000025:.00004));for(var j=0;j<fibers;j++){var fx=paperRand()*W,fy=paperRand()*H,fl=2+paperRand()*(kind==='cold'?15:9);x.strokeStyle='rgba(92,78,61,'+(paperRand()*.12)+')';x.lineWidth=.35+paperRand()*.6;x.beginPath();x.moveTo(fx,fy);x.lineTo(fx+(paperRand()-.5)*fl,fy+fl*.25);x.stroke();}}
  if(kind==='kraft'){x.fillStyle='rgba(160,112,61,'+(.08+amount*.08)+')';x.fillRect(0,0,W,H);}
 }
 function setPaperTexture(type){PAPER.type=type||'smooth';renderPaperTexture();try{localStorage.setItem('od_paper',PAPER.type);}catch(e){}}
 function setPaperStrength(value){PAPER.strength=Math.max(0,Math.min(100,Number(value)||0));var out=g('paper-strength-val');if(out)out.textContent=PAPER.strength+'%';renderPaperTexture();try{localStorage.setItem('od_paper_strength',String(PAPER.strength));}catch(e){}}
-function regeneratePaperTexture(){PAPER.seed=Date.now()>>>0;renderPaperTexture();}
+function regeneratePaperTexture(){PAPER.seed=Date.now()>>>0;PAPER.randomize=true;renderPaperTexture();}
 
 // ── VIEWPORT ──────────────────────────────────────
 function updVP(){
