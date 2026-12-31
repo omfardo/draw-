@@ -350,6 +350,8 @@ textarea.fb-inp{resize:vertical;min-height:70px;line-height:1.5}
   #panel { bottom:24px; }
 }
 
+
+.paper-intro{font-size:9px;line-height:1.6;color:var(--tm);padding:0 12px 9px}.paper-label,.paper-row{display:flex;justify-content:space-between;align-items:center;padding:5px 12px;color:var(--td);font-size:9px}.paper-select{display:block;width:calc(100% - 24px);margin:2px 12px 9px;padding:7px;background:var(--s2);border:1px solid var(--bd);border-radius:3px;color:var(--tx);font:9px 'DM Mono',monospace}#paper-strength{display:block;width:calc(100% - 24px);margin:2px 12px 9px;accent-color:var(--ac)}.paper-row output{color:var(--ac)}.paper-refresh{margin:2px 12px 12px;padding:7px 9px;background:var(--s2);border:1px solid var(--bd);border-radius:3px;color:var(--td);font:9px 'DM Mono',monospace;cursor:pointer}.paper-refresh:hover{border-color:var(--ac);color:var(--ac)}#paper-ov{pointer-events:none}
 </style>
 </head>
 <body data-tool="pen">
@@ -434,6 +436,7 @@ textarea.fb-inp{resize:vertical;min-height:70px;line-height:1.5}
 <!-- PANEL -->
 <div id="panel">
 
+<div class="sec" id="paper-lab"><div class="sech" data-s="paper"><span class="sectl">Kâğıt Laboratuvarı</span><span class="secar open">▾</span></div><div class="secb" id="sb-paper"><div class="paper-intro">Yüzey karakterini seç. Doku çizim katmanlarını değiştirmez.</div><label class="paper-label" for="paper-type">Kâğıt yüzeyi</label><select id="paper-type" class="paper-select" onchange="setPaperTexture(this.value)"><option value="smooth">Düz eskiz kâğıdı</option><option value="cold">Soğuk pres suluboya</option><option value="kraft">Ham kraft / fanzin</option><option value="grain">Pütürlü gravür kâğıdı</option></select><div class="paper-row"><label for="paper-strength">Doku yoğunluğu</label><output id="paper-strength-val">35%</output></div><input id="paper-strength" type="range" min="0" max="100" value="35" oninput="setPaperStrength(this.value)"><button class="paper-refresh" onclick="regeneratePaperTexture()">↻ Dokuyu yenile</button></div></div>
   <!-- COLOR -->
   <div class="sec">
     <div class="sech" data-s="color"><span class="sectl">Color</span><span class="secar open">▾</span></div>
@@ -1054,6 +1057,25 @@ function updHbtns(){
   ['btn-undo','p-undo'].forEach(function(id){ var el=g(id); if(el)el.disabled=!u; });
   ['btn-redo','p-redo'].forEach(function(id){ var el=g(id); if(el)el.disabled=!r; });
 }
+
+
+// OMFARDO PAPER ENGINE — visual overlay; paint layers stay untouched.
+var PAPER={type:'smooth',strength:35,seed:1};
+function paperRand(){PAPER.seed=(PAPER.seed*1664525+1013904223)>>>0;return PAPER.seed/4294967296;}
+function renderPaperTexture(){
+ var c=g('paper-ov');if(!c)return;c.width=W;c.height=H;
+ var x=c.getContext('2d'),kind=PAPER.type,amount=PAPER.strength/100;x.clearRect(0,0,W,H);
+ if(kind==='smooth'||amount<=0){c.style.opacity='0';return;}
+ c.style.opacity=String(.08+amount*.42);
+ var count=Math.round(W*H*(kind==='cold'?.00048:kind==='grain'?.0007:.00028));
+ PAPER.seed=(kind==='cold'?171:kind==='kraft'?293:kind==='grain'?419:97)+W*3+H;
+ for(var i=0;i<count;i++){var px=paperRand()*W,py=paperRand()*H,alpha=paperRand()*(kind==='kraft'?.11:.075);x.fillStyle=kind==='kraft'?'rgba(66,43,23,'+alpha+')':'rgba(80,66,49,'+alpha+')';var r=kind==='cold'?.4+paperRand()*1.8:kind==='grain'?.3+paperRand()*1.1:.4+paperRand()*.8;x.beginPath();x.arc(px,py,r,0,Math.PI*2);x.fill();}
+ if(kind==='cold'||kind==='grain'){var fibers=Math.round(W*H*(kind==='cold'?.000025:.00004));for(var j=0;j<fibers;j++){var fx=paperRand()*W,fy=paperRand()*H,fl=2+paperRand()*(kind==='cold'?15:9);x.strokeStyle='rgba(92,78,61,'+(paperRand()*.12)+')';x.lineWidth=.35+paperRand()*.6;x.beginPath();x.moveTo(fx,fy);x.lineTo(fx+(paperRand()-.5)*fl,fy+fl*.25);x.stroke();}}
+ if(kind==='kraft'){x.fillStyle='rgba(160,112,61,'+(.08+amount*.08)+')';x.fillRect(0,0,W,H);}
+}
+function setPaperTexture(type){PAPER.type=type||'smooth';renderPaperTexture();try{localStorage.setItem('od_paper',PAPER.type);}catch(e){}}
+function setPaperStrength(value){PAPER.strength=Math.max(0,Math.min(100,Number(value)||0));var out=g('paper-strength-val');if(out)out.textContent=PAPER.strength+'%';renderPaperTexture();try{localStorage.setItem('od_paper_strength',String(PAPER.strength));}catch(e){}}
+function regeneratePaperTexture(){PAPER.seed=Date.now()>>>0;renderPaperTexture();}
 
 // ── VIEWPORT ──────────────────────────────────────
 function updVP(){
@@ -2668,6 +2690,10 @@ function wire(){
 // ── BOOT ──────────────────────────────────────────
 (function boot(){
   var dc2=g('dc'); dc2.width=W; dc2.height=H;
+  PAPER.type=localStorage.getItem('od_paper')||'smooth';PAPER.strength=Number(localStorage.getItem('od_paper_strength')||35);
+  var pt=g('paper-type'),ps=g('paper-strength');if(pt)pt.value=PAPER.type;if(ps)ps.value=PAPER.strength;
+  var psv=g('paper-strength-val');if(psv)psv.textContent=PAPER.strength+'%';renderPaperTexture();
+
   TMP=document.createElement('canvas'); TMP.width=W; TMP.height=H; TMPC=TMP.getContext('2d');
   LAYERS=[mkLayer('Background',true), mkLayer('Layer 1')]; AI_IDX=1;
   buildPal(); setColor('#1a1a1a'); buildLP(); syncLP(); comp();
